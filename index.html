@@ -34,7 +34,7 @@ tailwind.config = { theme: { extend: { fontFamily: { inter: ['Inter','sans-serif
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
 <header class="bg-gradient-to-r from-medical-800 to-medical-600 text-white shadow-lg sticky top-0 z-40">
-  <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center gap-2">
+  <div class="max-w-7xl mx-auto px-4 py-3 sm:py-4 flex flex-wrap justify-between items-center gap-x-2 gap-y-3">
     <div class="flex items-center gap-3">
       <div class="bg-white/20 p-2.5 rounded-xl"><i class="fa-solid fa-hospital-user text-2xl"></i></div>
       <div>
@@ -42,11 +42,11 @@ tailwind.config = { theme: { extend: { fontFamily: { inter: ['Inter','sans-serif
         <p class="text-xs text-medical-100 opacity-90">Cultures, resistance patterns & antibiotic plans</p>
       </div>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <button onclick="exportData()" title="Download a backup" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-download"></i><span class="hidden md:inline ml-1">Backup</span></button>
       <button onclick="openClusters()" title="Possible transmission: same germ, same unit" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-diagram-project"></i><span class="hidden md:inline ml-1">Clusters</span><span id="clusterBadge" class="hidden ml-1.5 bg-red-500 text-white rounded-full px-1.5 py-0.5 text-[10px] leading-none"></span></button>
       <button onclick="openLate()" title="Cultures drawn several days after entering the unit" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-hourglass-half"></i><span class="hidden md:inline ml-1">Late cultures</span></button>
-      <button onclick="openInf()" title="Cultures that count as hospital-onset infections (for the infection rate)" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-file-excel"></i><span class="hidden md:inline ml-1">Countable</span></button>
+      <button onclick="openInf()" title="Cultures that count as hospital-onset infections (for the infection rate)" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-clipboard-check"></i><span class="hidden md:inline ml-1">Countable</span></button>
       <button onclick="exportXLSX()" title="Download an Excel file (several tabs)" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-file-excel"></i><span class="hidden md:inline ml-1">Excel</span></button>
       <button onclick="document.getElementById('importFile').click()" title="Restore a backup" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-upload"></i><span class="hidden md:inline ml-1">Restore</span></button>
       <input type="file" id="importFile" accept="application/json" class="hidden" onchange="importData(event)">
