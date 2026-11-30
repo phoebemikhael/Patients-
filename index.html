@@ -45,6 +45,8 @@ tailwind.config = { theme: { extend: { fontFamily: { inter: ['Inter','sans-serif
     <div class="flex items-center gap-2">
       <button onclick="exportData()" title="Download a backup" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-download"></i><span class="hidden md:inline ml-1">Backup</span></button>
       <button onclick="openClusters()" title="Possible transmission: same germ, same unit" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-diagram-project"></i><span class="hidden md:inline ml-1">Clusters</span><span id="clusterBadge" class="hidden ml-1.5 bg-red-500 text-white rounded-full px-1.5 py-0.5 text-[10px] leading-none"></span></button>
+      <button onclick="openLate()" title="Cultures drawn several days after entering the unit" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-hourglass-half"></i><span class="hidden md:inline ml-1">Late cultures</span></button>
+      <button onclick="openInf()" title="Cultures that count as hospital-onset infections (for the infection rate)" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-file-excel"></i><span class="hidden md:inline ml-1">Countable</span></button>
       <button onclick="exportXLSX()" title="Download an Excel file (several tabs)" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-file-excel"></i><span class="hidden md:inline ml-1">Excel</span></button>
       <button onclick="document.getElementById('importFile').click()" title="Restore a backup" class="bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl text-xs font-semibold"><i class="fa-solid fa-upload"></i><span class="hidden md:inline ml-1">Restore</span></button>
       <input type="file" id="importFile" accept="application/json" class="hidden" onchange="importData(event)">
@@ -366,6 +368,69 @@ tailwind.config = { theme: { extend: { fontFamily: { inter: ['Inter','sans-serif
         <label class="flex items-center gap-2"><input type="checkbox" id="clusterSamePattern" onchange="renderClusters()"> Same resistance pattern only</label>
       </div>
       <div id="clusterResults" class="space-y-3"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Cultures drawn N+ days after entering the unit -->
+<div id="modalLate" class="modal fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 items-start justify-center p-4 overflow-y-auto">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl my-4 overflow-hidden">
+    <div class="bg-amber-700 px-6 py-4 text-white flex justify-between items-center">
+      <h3 class="font-bold text-lg"><i class="fa-solid fa-hourglass-half mr-2"></i>Late cultures</h3>
+      <button onclick="closeModal('modalLate')" class="text-xl">&times;</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <p class="text-xs text-slate-500">Cultures drawn <strong>N or more days after the patient entered the unit</strong> he was in when the sample was taken (entry day = day 0). Transfers between the same unit name are counted as one stay.</p>
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <label class="flex items-center gap-2">Days &ge;
+          <input type="number" id="lateDays" value="4" min="0" max="365" oninput="renderLate()" class="w-16 px-2 py-1.5 border border-slate-200 rounded-lg bg-white"></label>
+        <label class="flex items-center gap-2">Unit
+          <select id="lateUnit" onchange="renderLate()" class="px-2 py-1.5 border border-slate-200 rounded-lg bg-white"><option value="">All units</option></select></label>
+        <label class="flex items-center gap-2">From
+          <input type="date" id="lateFrom" onchange="renderLate()" class="px-2 py-1.5 border border-slate-200 rounded-lg bg-white"></label>
+        <label class="flex items-center gap-2">To
+          <input type="date" id="lateTo" onchange="renderLate()" class="px-2 py-1.5 border border-slate-200 rounded-lg bg-white"></label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="lateNoGrowth" onchange="renderLate()"> Include no growth</label>
+      </div>
+      <div id="lateCount" class="text-xs font-semibold text-slate-600"></div>
+      <div id="lateResults" class="space-y-2"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Countable cultures (for the infection rate) -->
+<div id="modalInf" class="modal fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 items-start justify-center p-4 overflow-y-auto">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl my-4 overflow-hidden">
+    <div class="bg-emerald-700 px-6 py-4 text-white flex justify-between items-center">
+      <h3 class="font-bold text-lg"><i class="fa-solid fa-file-excel mr-2"></i>Countable cultures</h3>
+      <button onclick="closeModal('modalInf')" class="text-xl">&times;</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <div class="text-xs text-slate-500 space-y-1">
+        <p><strong>Bacteria only</strong> (no fungi, no &ldquo;no growth&rdquo;). A culture is counted when:</p>
+        <ul class="list-disc pl-5 space-y-0.5">
+          <li>it was drawn on <strong>day 4 or later of the unit</strong> (the day he entered the unit = day 1);</li>
+          <li><strong>non-blood:</strong> not counted if the same organism was already counted for him in the same unit in the same calendar month;</li>
+          <li><strong>blood:</strong> counted even if the same organism grew earlier from another site; not counted if he had a blood culture with the same organism less than 14 days before.</li>
+        </ul>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <label class="flex items-center gap-2">Month
+          <input type="month" id="infMonth" onchange="infPickMonth()" class="px-2 py-1.5 border border-slate-200 rounded-lg bg-white"></label>
+        <label class="flex items-center gap-2">From
+          <input type="date" id="infFrom" onchange="infRange()" class="px-2 py-1.5 border border-slate-200 rounded-lg bg-white"></label>
+        <label class="flex items-center gap-2">To
+          <input type="date" id="infTo" onchange="infRange()" class="px-2 py-1.5 border border-slate-200 rounded-lg bg-white"></label>
+        <label class="flex items-center gap-2">Unit
+          <select id="infUnit" onchange="renderInf()" class="px-2 py-1.5 border border-slate-200 rounded-lg bg-white"><option value="">All units</option></select></label>
+        <button type="button" onclick="infClear()" class="px-2 py-1.5 border border-slate-200 rounded-lg text-slate-600">All dates</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="infCount" class="text-xs font-semibold text-slate-600"></div>
+        <button onclick="exportInfXLSX()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold"><i class="fa-solid fa-download mr-1"></i>Download Excel</button>
+      </div>
+      <label class="flex items-center gap-2 text-xs"><input type="checkbox" id="infShowExcl" onchange="renderInf()"> Also show the cultures that were not counted, with the reason</label>
+      <div id="infResults" class="space-y-2"></div>
     </div>
   </div>
 </div>
@@ -1286,6 +1351,134 @@ function unitAt(a, date) {   // the unit the patient was in on a given date (adm
   steps.forEach(s => { if (s.date && date && s.date <= date) u = s.d; });
   return u;
 }
+function stayAt(a, date) {   // the unit on a date and the day he entered it (consecutive steps with the same unit name are one stay)
+  const steps = deptSteps(a).filter(x => x.d).sort((x, y) => (x.date || '').localeCompare(y.date || ''));
+  if (!steps.length) return { unit: '', since: '' };
+  let idx = 0;
+  steps.forEach((x, i) => { if (x.date && date && x.date <= date) idx = i; });
+  let k = idx;
+  while (k > 0 && normUnit(steps[k - 1].d) === normUnit(steps[idx].d)) k--;
+  return { unit: steps[idx].d, since: steps[k].date || '' };
+}
+function lateCultures(minDays, unit, from, to, withNoGrowth) {
+  const out = [];
+  patients.forEach(p => p.admissions.forEach((a, ai) => a.cultures.forEach(c => {
+    if (!c.drawn) return;
+    const orgs = orgsOf(c).filter(o => o.name);
+    const grew = orgs.filter(o => o.type !== 'No growth' && !/^no growth/i.test(o.name));
+    if (!grew.length && !withNoGrowth) return;
+    const st = stayAt(a, c.drawn);
+    if (!st.unit || !st.since) return;
+    const days = dayNum(c.drawn) - dayNum(st.since);
+    if (days < minDays) return;
+    if (unit && normUnit(st.unit) !== normUnit(unit)) return;
+    if (from && c.drawn < from) return;
+    if (to && c.drawn > to) return;
+    out.push({ pid: p.id, name: p.name, mrn: p.patientId, adm: ai + 1, unit: st.unit, since: st.since, drawn: c.drawn, days, specimen: c.specimen || '', orgs: (grew.length ? grew : orgs) });
+  })));
+  return out.sort((x, y) => y.drawn.localeCompare(x.drawn) || y.days - x.days);
+}
+/* ---------- Countable cultures (hospital-onset, de-duplicated) ---------- */
+const isFungus = o => o.type === 'Fungi / Yeast' || /candida|aspergillus|fung|yeast|cryptococc/i.test(o.name || '');
+const isNoGrowth = o => o.type === 'No growth' || /^no growth/i.test(o.name || '');
+const isBloodSp = sp => /blood/i.test(sp || '');
+function infEvents() {
+  const all = [];
+  patients.forEach(p => {
+    const ev = [];
+    p.admissions.forEach((a, ai) => a.cultures.forEach(c => {
+      if (!c.drawn) return;
+      orgsOf(c).forEach(o => {
+        if (!o.name || isNoGrowth(o) || isFungus(o)) return;
+        const st = stayAt(a, c.drawn);
+        const day = st.unit && st.since ? dayNum(c.drawn) - dayNum(st.since) + 1 : null;   // entry day = day 1
+        ev.push({ pid: p.id, name: p.name, mrn: p.patientId, adm: ai + 1, drawn: c.drawn, specimen: c.specimen || '', org: o.name, type: o.type || '', pheno: o.phenotype || '', unit: st.unit, since: st.since, day, blood: isBloodSp(c.specimen) });
+      });
+    }));
+    ev.sort((x, y) => x.drawn.localeCompare(y.drawn) || (x.blood - y.blood));   // same day: non-blood first
+    const counted = [], bloods = [];
+    ev.forEach(e => {
+      let why = '', ok = false;
+      if (e.day === null) why = 'No unit / entry date recorded';
+      else if (e.day < 4) why = `Drawn on unit day ${e.day} (before day 4)`;
+      else if (e.blood) {
+        const prev = bloods.filter(b => sameOrg(b.org, e.org) && dayNum(e.drawn) - dayNum(b.drawn) < 14).pop();
+        if (prev) why = `Blood culture with the same organism ${dayNum(e.drawn) - dayNum(prev.drawn)} day(s) earlier (${fmt(prev.drawn)})`;
+        else { ok = true; why = counted.some(c => !c.blood && sameOrg(c.org, e.org) && normUnit(c.unit) === normUnit(e.unit) && c.drawn.slice(0, 7) === e.drawn.slice(0, 7)) ? 'Blood culture after the same organism from another site' : 'Blood culture, no blood culture of the same organism in the previous 14 days'; }
+      } else {
+        const prev = counted.find(c => sameOrg(c.org, e.org) && normUnit(c.unit) === normUnit(e.unit) && c.drawn.slice(0, 7) === e.drawn.slice(0, 7));
+        if (prev) why = `Same organism already counted in ${e.unit} this month (${fmt(prev.drawn)}, ${prev.specimen || '—'})`;
+        else { ok = true; why = 'First of this organism in this unit this month'; }
+      }
+      e.ok = ok; e.why = why;
+      if (ok) counted.push(e);
+      if (e.blood) bloods.push(e);
+      all.push(e);
+    });
+  });
+  return all;
+}
+function infFiltered() {
+  const from = document.getElementById('infFrom').value, to = document.getElementById('infTo').value, unit = document.getElementById('infUnit').value;
+  return infEvents().filter(e => (!from || e.drawn >= from) && (!to || e.drawn <= to) && (!unit || normUnit(e.unit) === normUnit(unit)))
+    .sort((x, y) => x.drawn.localeCompare(y.drawn) || x.name.localeCompare(y.name));
+}
+function infPickMonth() {
+  const m = document.getElementById('infMonth').value; if (!m) return;
+  const [y, mo] = m.split('-').map(Number), last = new Date(Date.UTC(y, mo, 0)).getUTCDate(), pad = n => String(n).padStart(2, '0');
+  document.getElementById('infFrom').value = `${y}-${pad(mo)}-01`; document.getElementById('infTo').value = `${y}-${pad(mo)}-${pad(last)}`;
+  renderInf();
+}
+function infRange() { document.getElementById('infMonth').value = ''; renderInf(); }
+function infClear() { ['infMonth', 'infFrom', 'infTo'].forEach(i => document.getElementById(i).value = ''); renderInf(); }
+function openInf() {
+  if (!document.getElementById('infFrom').value && !document.getElementById('infTo').value) {
+    document.getElementById('infMonth').value = new Date().toISOString().slice(0, 7); infPickMonth();
+  } else renderInf();
+  openModal('modalInf');
+}
+function renderInf() {
+  fillUnitSelect('infUnit');
+  const rows = infFiltered(), yes = rows.filter(e => e.ok), showEx = document.getElementById('infShowExcl').checked;
+  document.getElementById('infCount').textContent = `${yes.length} countable culture${yes.length === 1 ? '' : 's'}` + (rows.length - yes.length ? ` (${rows.length - yes.length} not counted)` : '');
+  const list = showEx ? rows : yes;
+  document.getElementById('infResults').innerHTML = list.length ? list.map(e => `
+    <div class="border ${e.ok ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-slate-50 opacity-80'} rounded-xl p-3 text-xs">
+      <div class="flex justify-between gap-3 items-start">
+        <button onclick="closeModal('modalInf'); selectedId = null; selectPatient('${e.pid}')" class="font-semibold text-medical-700 hover:underline text-left text-sm">${esc(e.name)} <span class="font-normal text-slate-400">MRN ${esc(e.mrn)}</span></button>
+        <span class="shrink-0 font-bold px-2 py-0.5 rounded-md ${e.ok ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-200 text-slate-600 border border-slate-300'}">${e.ok ? 'Counted' : 'Not counted'}</span>
+      </div>
+      <div class="mt-1 text-slate-600"><i class="fa-solid fa-hospital mr-1 text-slate-400"></i>${esc(e.unit) || '—'}${e.day ? ' &middot; unit day ' + e.day : ''} &middot; drawn ${fmt(e.drawn)} &middot; ${esc(e.specimen) || '—'}</div>
+      <div class="mt-1 font-semibold italic text-slate-800">${esc(e.org)}${e.pheno ? ' <span class="not-italic font-normal text-slate-500">(' + esc(e.pheno) + ')</span>' : ''}</div>
+      <div class="mt-1 ${e.ok ? 'text-emerald-700' : 'text-slate-500'}">${esc(e.why)}</div>
+    </div>`).join('') : '<p class="text-sm text-slate-400 text-center py-6">Nothing found for these settings.</p>';
+}
+function exportInfXLSX() {
+  const rows = infFiltered(), H = ['Patient', 'MRN', 'Admission #', 'Month', 'Unit', 'Entered unit', 'Unit day', 'Culture date', 'Specimen', 'Organism', 'Gram / type', 'Resistance pattern'];
+  const line = e => [e.name, e.mrn, e.adm, e.drawn.slice(0, 7), e.unit, D(e.since), e.day ?? '', D(e.drawn), e.specimen, e.org, e.type, e.pheno];
+  const W = [22, 14, 11, 10, 18, 13, 9, 13, 20, 30, 14, 16];
+  const yes = [[...H, 'Why counted'], ...rows.filter(e => e.ok).map(e => [...line(e), e.why])];
+  const no = [[...H, 'Why not counted'], ...rows.filter(e => !e.ok).map(e => [...line(e), e.why])];
+  const from = document.getElementById('infFrom').value, to = document.getElementById('infTo').value;
+  xlsxDownload([['Countable cultures', yes, [...W, 60]], ['Not counted', no, [...W, 60]]], `countable-cultures${from ? '-' + from : ''}${to ? '-to-' + to : ''}.xlsx`);
+}
+function openLate() { renderLate(); openModal('modalLate'); }
+function renderLate() {
+  fillUnitSelect('lateUnit');
+  const n = Math.max(0, parseInt(document.getElementById('lateDays').value, 10) || 0);
+  const rows = lateCultures(n, document.getElementById('lateUnit').value, document.getElementById('lateFrom').value, document.getElementById('lateTo').value, document.getElementById('lateNoGrowth').checked);
+  document.getElementById('lateCount').textContent = `${rows.length} culture${rows.length === 1 ? '' : 's'} drawn ${n} or more days after entering the unit`;
+  document.getElementById('lateResults').innerHTML = rows.length ? rows.map(r => `
+    <div class="border border-amber-200 bg-amber-50/50 rounded-xl p-3 text-xs">
+      <div class="flex justify-between gap-3 items-start">
+        <button onclick="openPatientFromLate('${r.pid}')" class="font-semibold text-medical-700 hover:underline text-left text-sm">${esc(r.name)} <span class="font-normal text-slate-400">MRN ${esc(r.mrn)}</span></button>
+        <span class="shrink-0 font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300">Day ${r.days} in unit</span>
+      </div>
+      <div class="mt-1 text-slate-600"><i class="fa-solid fa-hospital mr-1 text-slate-400"></i>${esc(r.unit)} &middot; entered ${fmt(r.since)} &middot; culture drawn ${fmt(r.drawn)} &middot; ${esc(r.specimen) || '—'}</div>
+      <div class="mt-1 font-semibold italic text-slate-800">${r.orgs.map(o => esc(o.name) + (o.phenotype ? ' <span class="not-italic font-normal text-slate-500">(' + esc(o.phenotype) + ')</span>' : '')).join(' + ')}</div>
+    </div>`).join('') : '<p class="text-sm text-slate-400 text-center py-6">No cultures match these settings.</p>';
+}
+function openPatientFromLate(id) { closeModal('modalLate'); selectedId = null; selectPatient(id); }
 function svAt(a, date) {   // the specialty on a given date (latest one recorded up to then)
   const steps = deptSteps(a).filter(x => x.d).sort((x, y) => (x.date || '').localeCompare(y.date || ''));
   let sv = '';
@@ -1417,7 +1610,7 @@ function sheetXml(rows, widths) {
 function buildTables() {
   const today = new Date().toISOString().slice(0, 10);
   const P = [['Patient', 'MRN', 'Age', 'Date of birth', 'Admission #', 'Admission date', 'Status', 'Discharge / death date', 'Hospital days', 'Diagnosis / reason for admission', 'Current unit', 'Current specialty', 'Units (path)', 'Ongoing antibiotics', 'Lines in place', 'Operations', 'Last culture']];
-  const C = [['Patient', 'MRN', 'Admission #', 'Culture date', 'Hospital day', 'Onset', 'Specimen', 'Unit at culture', 'Specialty', 'Organism', 'Gram / type', 'Resistance pattern']];
+  const C = [['Patient', 'MRN', 'Admission #', 'Culture date', 'Hospital day', 'Onset', 'Specimen', 'Unit at culture', 'Entered unit', 'Days in unit at culture', 'Specialty', 'Organism', 'Gram / type', 'Resistance pattern']];
   const A = [['Patient', 'MRN', 'Admission #', 'Antibiotic', 'Dose', 'Route', 'Start', 'Stop', 'Days', 'Status', 'In a combination?']];
   const L = [['Patient', 'MRN', 'Admission #', 'Line / device', 'Site', 'Inserted', 'Removed', 'Days', 'Status']];
   patients.forEach(p => p.admissions.forEach((a, i) => {
@@ -1432,7 +1625,7 @@ function buildTables() {
       lastC ? `${fmt(lastC.drawn)} ${lastC.specimen || ''}: ${orgsOf(lastC).map(o => o.name + (o.phenotype ? ' (' + o.phenotype + ')' : '')).join(' + ')}` : '']);
     a.cultures.forEach(c => orgsOf(c).forEach(o => {
       const hd = c.drawn ? dayNum(c.drawn) - dayNum(a.date) + 1 : '';
-      C.push([p.name, p.patientId, i + 1, D(c.drawn), hd, hd === '' ? '' : (hd <= 2 ? 'Community-onset' : 'Hospital-onset'), c.specimen || '', unitAt(a, c.drawn), svAt(a, c.drawn), o.name, o.type, o.phenotype || '']);
+      C.push([p.name, p.patientId, i + 1, D(c.drawn), hd, hd === '' ? '' : (hd <= 2 ? 'Community-onset' : 'Hospital-onset'), c.specimen || '', unitAt(a, c.drawn), D(stayAt(a, c.drawn).since), c.drawn && stayAt(a, c.drawn).since ? dayNum(c.drawn) - dayNum(stayAt(a, c.drawn).since) : '', svAt(a, c.drawn), o.name, o.type, o.phenotype || '']);
     }));
     a.abx.forEach(x => drugsOf(x).forEach(d => A.push([p.name, p.patientId, i + 1, d.name, d.dose || '', d.route || '', D(x.start), D(x.stop), abxDays(x), x.stop ? 'Stopped' : 'Ongoing', drugsOf(x).length > 1 ? 'Yes' : 'No'])));
     (a.lines || []).forEach(l => L.push([p.name, p.patientId, i + 1, l.type, l.site || '', D(l.inserted), D(l.removed), lineDays(l), l.removed ? 'Removed' : 'In place']));
@@ -1441,14 +1634,15 @@ function buildTables() {
   computeClusters(14, false).forEach((c, ci) => c.events.forEach(e => K.push([ci + 1, c.org, c.unit, e.sv, c.same ? 'Yes' : 'No / not recorded', e.name, e.mrn, D(e.date), e.specimen, e.pheno])));
   return [
     ['Patients', P, [22, 14, 8, 13, 11, 14, 11, 16, 9, 40, 16, 18, 38, 26, 36, 30, 44]],
-    ['Cultures', C, [22, 14, 11, 13, 11, 16, 20, 18, 18, 30, 14, 16]],
+    ['Cultures', C, [22, 14, 11, 13, 11, 16, 20, 18, 13, 12, 18, 30, 14, 16]],
     ['Antibiotics', A, [22, 14, 11, 18, 12, 8, 13, 13, 7, 10, 12]],
     ['Lines', L, [22, 14, 11, 34, 18, 13, 13, 7, 11]],
     ['Possible clusters (14d)', K, [9, 28, 18, 18, 18, 22, 14, 13, 20, 16]]
   ];
 }
-function exportXLSX() {
-  const tabs = buildTables(), NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+function exportXLSX() { xlsxDownload(buildTables(), 'patients-' + new Date().toISOString().slice(0, 10) + '.xlsx'); }
+function xlsxDownload(tabs, fname) {
+  const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const hdr = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const files = [
     { name: '[Content_Types].xml', text: hdr + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + tabs.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>' },
@@ -1459,7 +1653,7 @@ function exportXLSX() {
     ...tabs.map((t, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, text: sheetXml(t[1], t[2]) }))
   ];
   const a = document.createElement('a'); a.href = URL.createObjectURL(zipStore(files));
-  a.download = 'patients-' + new Date().toISOString().slice(0, 10) + '.xlsx'; a.click();
+  a.download = fname; a.click();
 }
 
 load();
