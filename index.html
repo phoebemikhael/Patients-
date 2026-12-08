@@ -407,7 +407,7 @@ tailwind.config = { theme: { extend: { fontFamily: { inter: ['Inter','sans-serif
     </div>
     <div class="p-5 space-y-4">
       <div class="text-xs text-slate-500 space-y-1">
-        <p><strong>Bacteria only</strong> (no fungi, no &ldquo;no growth&rdquo;), and <strong>only organisms marked MDR or XDR</strong>. A culture is counted when:</p>
+        <p><strong>Bacteria only</strong> (no fungi, no &ldquo;no growth&rdquo;), and <strong>only resistant organisms</strong> (MDR, XDR, PDR, CRAB, CRE / CRKP, MRSA, VRE). A culture is counted when:</p>
         <ul class="list-disc pl-5 space-y-0.5">
           <li>it was drawn on <strong>day 4 or later of the unit</strong> (the day he entered the unit = day 1);</li>
           <li><strong>non-blood:</strong> not counted if the same organism was already counted for him in the same unit in the same calendar month;</li>
@@ -429,7 +429,7 @@ tailwind.config = { theme: { extend: { fontFamily: { inter: ['Inter','sans-serif
         <div id="infCount" class="text-xs font-semibold text-slate-600"></div>
         <button onclick="exportInfXLSX()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold"><i class="fa-solid fa-download mr-1"></i>Download Excel</button>
       </div>
-      <label class="flex items-center gap-2 text-xs"><input type="checkbox" id="infMdrOnly" checked onchange="renderInf()"> MDR / XDR only (untick to include every resistance pattern)</label>
+      <label class="flex items-center gap-2 text-xs"><input type="checkbox" id="infMdrOnly" checked onchange="renderInf()"> Resistant organisms only (untick to include every resistance pattern)</label>
       <label class="flex items-center gap-2 text-xs"><input type="checkbox" id="infShowExcl" onchange="renderInf()"> Also show the cultures that were not counted, with the reason</label>
       <div id="infResults" class="space-y-2"></div>
     </div>
@@ -1391,7 +1391,7 @@ function infEvents(mdrOnly) {
       if (!c.drawn) return;
       orgsOf(c).forEach(o => {
         if (!o.name || isNoGrowth(o) || isFungus(o)) return;
-        if (mdrOnly && !/^(MDR|XDR)$/i.test((o.phenotype || '').trim())) return;
+        if (mdrOnly && !/^(MDR|XDR|PDR|CRAB|CRE|CRE \/ CRKP|CRKP|MRSA|VRE)$/i.test((o.phenotype || '').trim())) return;
         const st = stayAt(a, c.drawn);
         const day = st.unit && st.since ? dayNum(c.drawn) - dayNum(st.since) + 1 : null;   // entry day = day 1
         ev.push({ pid: p.id, name: p.name, mrn: p.patientId, adm: ai + 1, drawn: c.drawn, specimen: c.specimen || '', org: o.name, type: o.type || '', pheno: o.phenotype || '', unit: st.unit, since: st.since, day, blood: isBloodSp(c.specimen) });
@@ -1462,7 +1462,7 @@ function exportInfXLSX() {
   const yes = [[...H, 'Why counted'], ...rows.filter(e => e.ok).map(e => [...line(e), e.why])];
   const no = [[...H, 'Why not counted'], ...rows.filter(e => !e.ok).map(e => [...line(e), e.why])];
   const from = document.getElementById('infFrom').value, to = document.getElementById('infTo').value;
-  xlsxDownload([['Countable cultures', yes, [...W, 60]], ['Not counted', no, [...W, 60]]], `countable-cultures${document.getElementById('infMdrOnly').checked ? '-MDR-XDR' : ''}${from ? '-' + from : ''}${to ? '-to-' + to : ''}.xlsx`);
+  xlsxDownload([['Countable cultures', yes, [...W, 60]], ['Not counted', no, [...W, 60]]], `countable-cultures${document.getElementById('infMdrOnly').checked ? '-resistant' : ''}${from ? '-' + from : ''}${to ? '-to-' + to : ''}.xlsx`);
 }
 function openLate() { renderLate(); openModal('modalLate'); }
 function renderLate() {
